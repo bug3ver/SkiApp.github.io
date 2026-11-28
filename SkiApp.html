@@ -272,6 +272,12 @@ header+h3.dh{margin-top:4px}
 .fotoblk>.btn{width:100%;margin:0}
 .fotoimg{display:block;width:100%;max-height:260px;object-fit:contain;border-radius:12px;margin:10px 0 6px;background:rgba(0,0,0,.25)}
 .fic{font-size:calc(14px + var(--fs,0px));opacity:.85}
+.h4c{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fotoopt{display:flex;align-items:center;gap:8px;flex:none}
+.fotoopt small{font-size:calc(11px + var(--fs,0px));color:var(--mut);letter-spacing:.6px;text-transform:uppercase;font-weight:500}
+.cambtn{width:40px;height:40px;font-size:calc(18px + var(--fs,0px));flex:none}
+.cambtn.on{border-color:var(--ok);box-shadow:0 0 12px -3px var(--ok)}
+.fotoblk{margin:0 0 6px}
 </style>
 <script>window.FIREBASE_CONFIG={apiKey:"AIzaSyALOJBmTIZK8xXqswI3A-obtQbsRAwZ-EY",authDomain:"skiapp-ef7b2.firebaseapp.com",projectId:"skiapp-ef7b2",storageBucket:"skiapp-ef7b2.firebasestorage.app",messagingSenderId:"603404948431",appId:"1:603404948431:web:1e3a994b4af95e9e9db8ba"};window.AUTH_EMAIL="ski2026@gruppe.app";window.VAPID_KEY="DEIN_VAPID_KEY";</script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -592,12 +598,12 @@ function armBtn(btn,fn,label){var armed=false;btn.addEventListener("click",funct
 function openForm(kind,id){
  var F=FORMS[kind],rec=id?S[kind].filter(function(x){return x.id==id})[0]:(kind=="info"?S.info[0]:null);
  var today=td();
- var h='<h4>'+(rec?"Bearbeiten":F.title)+'</h4>'+F.f.map(function(f){var v=rec?rec[f[0]]:(f[2]=="date"?today:(f[2]=="sel"?(f[4]||CATS)[0]:((f[0]=="who"||f[0]=="wer")?me():"")));if(Array.isArray(v))v=v.join("\n");var c;
+ var h=(kind=="shop"?'<h4 class="h4c"><span>'+(rec?"Bearbeiten":F.title)+'</span><span class="fotoopt"><small data-fl>Optional</small><button type="button" class="ib cambtn" data-fb aria-label="Foto aufnehmen">📷</button></span></h4>':'<h4>'+(rec?"Bearbeiten":F.title)+'</h4>')+F.f.map(function(f){var v=rec?rec[f[0]]:(f[2]=="date"?today:(f[2]=="sel"?(f[4]||CATS)[0]:((f[0]=="who"||f[0]=="wer")?me():"")));if(Array.isArray(v))v=v.join("\n");var c;
   if(f[2]=="area")c='<textarea name="'+f[0]+'">'+esc(v)+'</textarea>';
   else if(f[2]=="sel")c='<select name="'+f[0]+'">'+(f[4]||CATS).map(function(o){return '<option'+(o==v?' selected':'')+'>'+o+'</option>'}).join("")+'</select>';
   else c='<input name="'+f[0]+'" type="'+(f[2]=="num"?'number" step="0.01" inputmode="decimal':f[2])+'" value="'+esc(v)+'">';
   return '<label>'+f[1]+c+(f[3]?'<span class="hint">'+f[3]+'</span>':'')+'</label>'}).join("")+
-  (kind=="shop"?'<div class="fotoblk"><div class="arow2"><button type="button" class="btn" data-fb>📷 Foto aufnehmen</button><button type="button" class="btn" data-fg>🖼️ Galerie</button></div><input type="file" accept="image/*" capture="environment" data-fc style="display:none"><input type="file" accept="image/*" data-fi style="display:none"><div data-fp></div></div>':'')+'<div class="row"><button class="btn" data-x>'+(kind=="shop"&&!rec?"Fertig":"Abbrechen")+'</button>'+(rec?'<button class="btn d" data-del data-l="Löschen">Löschen</button>':'')+'<button class="btn p" data-ok>'+(kind=="shop"&&!rec?"Eintragen":"Speichern")+'</button></div><div class="hint" data-err style="color:#ff9aa4;margin-top:10px"></div>';
+  (kind=="shop"?'<div class="fotoblk"><input type="file" accept="image/*" capture="environment" data-fc style="display:none"><div data-fp></div></div>':'')+'<div class="row"><button class="btn" data-x>'+(kind=="shop"&&!rec?"Fertig":"Abbrechen")+'</button>'+(rec?'<button class="btn d" data-del data-l="Löschen">Löschen</button>':'')+'<button class="btn p" data-ok>'+(kind=="shop"&&!rec?"Eintragen":"Speichern")+'</button></div><div class="hint" data-err style="color:#ff9aa4;margin-top:10px"></div>';
  var b=sheet(h);
  b.querySelector("[data-x]").onclick=function(){b.remove()};
  b.querySelector("[data-ok]").onclick=function(){
@@ -613,14 +619,14 @@ function openForm(kind,id){
   b.remove();refresh();if(kind=="cook")blackCheck((rec||o).what);if(kind=="exp"&&!rec)billNote();if(kind=="tips"&&!rec)tipAsk(o.id)};
  if(kind=="shop"){var inp=b.querySelector("[name=name]"),cs=b.querySelector("[name=cat]"),M=itemMap(),dl=document.createElement("datalist");dl.id="shopdl";dl.innerHTML=Object.keys(M).map(function(k){return '<option value="'+esc(k)+'">'}).join("");b.appendChild(dl);inp.setAttribute("list","shopdl");inp.setAttribute("autocomplete","off");
   inp.addEventListener("input",function(){var v=inp.value.trim().toLowerCase(),k=Object.keys(M).filter(function(x){return x.toLowerCase()==v})[0];if(k&&!rec)cs.value=M[k]})}
- if(kind=="shop"){var pf="",fb=b.querySelector("[data-fb]"),fi=b.querySelector("[data-fi]"),fc=b.querySelector("[data-fc]"),fg=b.querySelector("[data-fg]"),fp=b.querySelector("[data-fp]");
+ if(kind=="shop"){var pf="",fb=b.querySelector("[data-fb]"),fl=b.querySelector("[data-fl]"),fc=b.querySelector("[data-fc]"),fp=b.querySelector("[data-fp]");
   var fimg=function(u){return '<img class="fotoimg" src="'+u+'" alt="Foto"><button type="button" class="chip" data-fr>Foto entfernen</button>'};
-  var fu=function(){var has=pf==="X"?false:(pf?true:!!(rec&&rec.foto));fb.textContent=has?"📷 Neues Foto":"📷 Foto aufnehmen";
+  var fu=function(){var has=pf==="X"?false:(pf?true:!!(rec&&rec.foto));fb.classList.toggle("on",has);fl.textContent=has?"Foto ✓":"Optional";
    if(pf&&pf!=="X")fp.innerHTML=fimg(pf);else if(pf==="X")fp.innerHTML='<div class="adn">Das Foto wird beim Speichern entfernt.</div>';else fp.innerHTML=""};
-  b._fu=fu;
+  b._fu=fu;fu();
   if(rec&&rec.foto){fp.innerHTML='<div class="adn">Foto wird geladen …</div>';fotoGet(rec.id,function(u){if(pf)return;fp.innerHTML=u?fimg(u):'<div class="adn">Das Foto konnte nicht geladen werden.</div>'})}
   var pick=function(inp){return function(){var f=inp.files&&inp.files[0];if(!f)return;fotoShrink(f,function(u){if(u){pf=u;fu()}else toast("Das Foto konnte nicht verarbeitet werden")});inp.value=""}};
-  fb.onclick=function(){fc.click()};fg.onclick=function(){fi.click()};fc.onchange=pick(fc);fi.onchange=pick(fi);
+  fb.onclick=function(){fc.click()};fc.onchange=pick(fc);
   fp.onclick=function(e){if(e.target&&e.target.hasAttribute("data-fr")){pf="X";fu()}}}
  if(kind=="plan"){var stl=b.querySelector("[name=station]"),zw=b.querySelector("[name=ziel]").parentNode,zt=function(){zw.style.display=stl.value=="Anderes Ziel"?"":"none"};stl.addEventListener("change",zt);zt()}
  var d=b.querySelector("[data-del]");
