@@ -278,6 +278,8 @@ header+h3.dh{margin-top:4px}
 .cambtn{width:40px;height:40px;font-size:calc(18px + var(--fs,0px));flex:none}
 .cambtn.on{border-color:var(--ok);box-shadow:0 0 12px -3px var(--ok)}
 .fotoblk{margin:0 0 6px}
+.card.sm .fic{flex:none;margin-right:8px;cursor:pointer}
+.lk{color:var(--ac2);text-decoration:underline;word-break:break-all}
 </style>
 <script>window.FIREBASE_CONFIG={apiKey:"AIzaSyALOJBmTIZK8xXqswI3A-obtQbsRAwZ-EY",authDomain:"skiapp-ef7b2.firebaseapp.com",projectId:"skiapp-ef7b2",storageBucket:"skiapp-ef7b2.firebasestorage.app",messagingSenderId:"603404948431",appId:"1:603404948431:web:1e3a994b4af95e9e9db8ba"};window.AUTH_EMAIL="ski2026@gruppe.app";window.VAPID_KEY="DEIN_VAPID_KEY";</script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -495,6 +497,7 @@ function fotoDel(id){delete FOTO[id];
  if(DB)DB.collection("fotos").doc(id).delete().catch(function(){});
  else{try{var o=JSON.parse(localStorage.getItem("ski26fotos"))||{};delete o[id];localStorage.setItem("ski26fotos",JSON.stringify(o))}catch(e){}}}
 function fotoShrink(f,cb){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var m=800,w=im.width,h=im.height,k=Math.min(1,m/Math.max(w,h)),c=document.createElement("canvas");c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);var u=c.toDataURL("image/jpeg",.65);cb(u&&u.length<900000?u:"")};im.onerror=function(){cb("")};im.src=r.result};r.onerror=function(){cb("")};r.readAsDataURL(f)}
+function linkify(t){return String(t==null?"":t).replace(/(https?:\/\/|www\.)((?:&amp;|[^\s<&])+)/gi,function(m,p,r){var tail="",mm=r.match(/[.,;:!?)\]]+$/);if(mm){tail=mm[0];r=r.slice(0,-tail.length)}var u=p+r;return '<a class="lk" data-nav href="'+(p.toLowerCase()=="www."?"https://":"")+u+'" target="_blank" rel="noopener">'+u+'</a>'+tail})}
 function vote(id,i){var go=function(){var r=S.poll.filter(function(x){return x.id==id})[0];if(!r||!isAct(r))return;var k=mk();r.votes=r.votes||{};r.votes[k]=i;if(DB){var u={};u["votes."+k]=i;DB.collection("poll").doc(id).update(u)}else save();refresh()};
  if(me())return go();var b=sheet('<h4>Wie heißt du?</h4><label>Name (für die Umfragen)<input name="n"></label><div class="row"><button class="btn p" data-ok>Weiter</button></div>');
  b.querySelector("[data-ok]").onclick=function(){var v=b.querySelector("input").value.trim();if(!v)return;ME=v;try{localStorage.setItem("ski26me",v)}catch(e){}b.remove();go()}}
@@ -510,7 +513,7 @@ function heute(){var t=td(),c=S.cook.filter(function(x){return x.date==t}),p=S.p
  np=S.poll.filter(function(x){return isAct(x)&&!(x.votes&&k&&x.votes[k]!=null)}).length;
  var pt=S.plan.filter(function(x){return x.date==t}),R=[],
  cookH=c.length?c.map(function(x){return '<div style="font-size:calc(17px + var(--fs,0px));font-weight:600;line-height:1.25">'+esc(x.what)+'</div><div style="font-size:calc(12px + var(--fs,0px));color:var(--mut)">Kochgruppe: '+esc(x.who)+'</div>'}).join(""):"Heute ist noch kein Abendessen eingetragen";
- S.tips.filter(tipOn).sort(function(a,b){return b.homeAt-a.homeAt}).forEach(function(x){R.push(["💡",'<b>'+esc(x.t)+'</b><div style="font-size:calc(13px + var(--fs,0px));white-space:pre-wrap;opacity:.9">'+esc(x.x)+'</div>',0,"info"])});
+ S.tips.filter(tipOn).sort(function(a,b){return b.homeAt-a.homeAt}).forEach(function(x){R.push(["💡",'<b>'+linkify(esc(x.t))+'</b><div style="font-size:calc(13px + var(--fs,0px));white-space:pre-wrap;opacity:.9">'+linkify(esc(x.x))+'</div>',0,"info"])});
  if(p.length)R.push(["🎿",p.length?p.map(function(x){return '<b>'+esc(stToday(x))+'</b>'+(x.time?' um '+esc(x.time)+' Uhr':'')+(x.who?' ('+esc(x.who)+')':'')}).join("<br>"):"Noch kein Skiziel für heute eingetragen",0,p.length?"plan":""]);
  var simple=theme()!="bunt",pbl=simple?(np?'<b>'+np+(np==1?' Umfrage wartet':' Umfragen warten')+' auf deine Stimme</b>':""):pollBlocks();if(pbl)R.push(["📊",pbl,0,simple?"poll":""]);
  var os=S.shop.filter(function(x){return!x.done}).length;if(os)R.push(["🛒",'<b>'+os+'</b> Artikel auf der Einkaufsliste',0,"shop"]);
@@ -541,7 +544,7 @@ function info(){var h=S.info[0]||{},tp=S.tips.slice().sort(function(a,b){return(
  (h.kont||h.tel?card("Ansprechpartner",(h.kont?'<div class="t">'+esc(h.kont)+'</div>':'')+(h.tel?'<a class="chip" style="display:inline-block;margin-top:10px;text-decoration:none" href="tel:'+esc(h.tel.replace(/[^+0-9]/g,""))+'">📞 '+esc(h.tel)+'</a>':'')):'')+
  (h.pw||h.wifi?card("WLAN",(h.wifi?'<div class="t">'+esc(h.wifi)+'</div>':'')+(h.pw?'<div class="s">Passwort: <b>'+esc(h.pw)+'</b></div><button class="chip" style="margin-top:10px" data-copy="'+esc(h.pw)+'">Passwort kopieren</button>':'')):'')+
  
- '<h3>💡 Nützliches</h3>'+(tp.length?tp.map(function(x){return '<div class="card pl" data-edit="tips" data-id="'+x.id+'" style="cursor:pointer"><div class="m"><div class="t">'+esc(x.t)+'</div><div class="s" style="color:var(--tx);opacity:.9;white-space:pre-wrap">'+esc(x.x)+'</div><div style="margin-top:8px"><button class="chip'+(tipOn(x)?' paid':'')+'" data-tip="'+x.id+'">📌 Startseite: '+(tipOn(x)?'Ja · noch '+tipLeft(x)+' Std.':'Nein')+'</button></div></div></div>'}).join(""):'<div class="s" style="margin:0 4px 8px;color:var(--mut)">Noch nichts eingetragen, zum Beispiel „Wie funktioniert der Herd?“</div>')+
+ '<h3>💡 Nützliches</h3>'+(tp.length?tp.map(function(x){return '<div class="card pl" data-edit="tips" data-id="'+x.id+'" style="cursor:pointer"><div class="m"><div class="t">'+linkify(esc(x.t))+'</div><div class="s" style="color:var(--tx);opacity:.9;white-space:pre-wrap">'+linkify(esc(x.x))+'</div><div style="margin-top:8px"><button class="chip'+(tipOn(x)?' paid':'')+'" data-tip="'+x.id+'">📌 Startseite: '+(tipOn(x)?'Ja · noch '+tipLeft(x)+' Std.':'Nein')+'</button></div></div></div>'}).join(""):'<div class="s" style="margin:0 4px 8px;color:var(--mut)">Noch nichts eingetragen, zum Beispiel „Wie funktioniert der Herd?“</div>')+
  '<button class="btn" data-add="tips" style="width:100%;margin-top:6px">＋ Nützliches eintragen</button>'}
 function cook(){
  var a=S.cook.slice().sort(function(x,y){return (x.date||"").localeCompare(y.date||"")});
@@ -551,7 +554,7 @@ function cook(){
 }
 function shop(){
  var open=S.shop.filter(function(x){return!x.done}),done=S.shop.filter(function(x){return x.done&&shopVis(x)});
- var item=function(x){return '<div class="card sm'+(x.done?' done':'')+'"><div class="m" data-edit="shop" data-id="'+x.id+'"><div class="t">'+esc(x.name)+(x.foto?' <span class="fic">📷</span>':'')+'</div></div><button class="chk" data-tog="shop" data-id="'+x.id+'" aria-label="Abhaken">'+(x.done?'✓':'')+'</button></div>'};
+ var item=function(x){return '<div class="card sm'+(x.done?' done':'')+'"><div class="m" data-edit="shop" data-id="'+x.id+'"><div class="t">'+esc(x.name)+'</div></div>'+(x.foto?'<span class="fic" data-edit="shop" data-id="'+x.id+'">📷</span>':'')+'<button class="chk" data-tog="shop" data-id="'+x.id+'" aria-label="Abhaken">'+(x.done?'✓':'')+'</button></div>'};
  var out=head("Einkaufsliste","shop");
  if(!open.length&&!done.length)return out+empty("🛒","Füge über das „+“ Zeichen neue Lebensmittel der Liste hinzu!");
  CATS.forEach(function(c){var g=open.filter(function(x){return x.cat==c});if(g.length)out+='<h3>'+c+'</h3>'+g.map(item).join("")});
