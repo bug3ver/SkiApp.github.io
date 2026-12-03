@@ -407,7 +407,9 @@ function devSheet(id){var d=S.devices.filter(function(x){return x.id==id})[0];if
  var b=sheet('<h4>'+esc(d.name)+'</h4><div class="s" style="color:var(--mut);margin-bottom:14px">Gerät …'+esc(String(id).slice(-4))+'</div><div class="row"><button class="btn" data-x>Schließen</button><button class="btn d" data-del data-l="Entfernen">Entfernen</button></div>');
  b.querySelector("[data-x]").onclick=function(){b.remove()};armBtn(b.querySelector("[data-del]"),function(){del("devices",id);b.remove();refresh()})}
 function kassName(){var c=S.config.filter(function(x){return x.id=="kass"})[0];return c?(c.name||""):((S.info[0]&&S.info[0].kass)||"")}
-function isKass(){var k=kassName();return !k||nrm(me()).trim()==nrm(k).trim()}
+function kassList(){return String(kassName()||"").split(/[,;\/&]|\bund\b/i).map(function(x){return x.trim()}).filter(Boolean)}
+function kassText(){var a=kassList();return a.length<2?(a[0]||""):a.slice(0,-1).join(", ")+" und "+a[a.length-1]}
+function isKass(){var a=kassList();if(!a.length)return true;var m=nrm(me()).trim();return a.some(function(x){return nrm(x).trim()==m})}
 function isAct(x){return x.active!="Deaktiviert"}
 function canPoll(x){return !x.by||nrm(x.by)==nrm(me())||isAdmin()}
 function pollBlocks(){var k=mk(),a=S.poll.filter(function(p){return isAct(p)||(p.endAt&&Date.now()-p.endAt<36e5)});if(!a.length)return "";
@@ -427,7 +429,7 @@ function fwTick(){if(!FW.on||!FW.c)return;var x=FW.x,W=FW.c.width,H=FW.c.height;
  FW.raf=requestAnimationFrame(fwTick)}
 function fwSync(){var want=fwOn()&&theme()=="bunt"&&!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);if(want&&!FW.on)fwStart();else if(!want&&FW.on)fwStop()}
 setInterval(fwSync,1000);
-function billNote(){var k=kassName(),b=sheet('<h4>🧾 Kassenbon aufheben</h4><p style="margin:0 0 14px;line-height:1.45">Bitte hebe den Kassenbon für <b>'+(k?esc(k):"den Kassenwart")+'</b> und die Abrechnung auf.</p><div class="row"><button class="btn p" data-x>Verstanden</button></div>');b.querySelector("[data-x]").onclick=function(){b.remove()}}
+function billNote(){var k=kassText(),b=sheet('<h4>🧾 Kassenbon aufheben</h4><p style="margin:0 0 14px;line-height:1.45">Bitte hebe den Kassenbon für <b>'+(k?esc(k):"den Kassenwart")+'</b> und die Abrechnung auf.</p><div class="row"><button class="btn p" data-x>Verstanden</button></div>');b.querySelector("[data-x]").onclick=function(){b.remove()}}
 function tipOn(x){return !!(x.home&&x.homeAt&&Date.now()-x.homeAt<864e5)}
 function tipLeft(x){return Math.max(1,Math.ceil((x.homeAt+864e5-Date.now())/36e5))}
 function setTipHome(id,on){var r=S.tips.filter(function(x){return x.id==id})[0];if(!r)return;r.home=on;var u={home:on};if(on){r.homeAt=Date.now();u.homeAt=r.homeAt}if(DB)DB.collection("tips").doc(id).update(u);else save();refresh()}
@@ -563,9 +565,9 @@ function shop(){
 }
 function exp(){
  var all=S.exp.reduce(function(a,x){return a+x.sum},0),paid=S.exp.filter(function(x){return x.paid}).reduce(function(a,x){return a+x.sum},0);
- var a=S.exp.slice().sort(function(x,y){return (y.date||"").localeCompare(x.date||"")}),by={};S.exp.forEach(function(x){if(!x.paid)by[x.who]=(by[x.who]||0)+x.sum});var ns=Object.keys(by),kw=kassName();
+ var a=S.exp.slice().sort(function(x,y){return (y.date||"").localeCompare(x.date||"")}),by={};S.exp.forEach(function(x){if(!x.paid)by[x.who]=(by[x.who]||0)+x.sum});var ns=Object.keys(by),kw=kassText(),kn=kassList().length;
  return head("Ausgaben","exp")+'<div class="sum"><div><small>Gesamt</small><b>'+eur(all)+'</b></div><div><small>Ausgezahlt</small><b style="color:var(--ok)">'+eur(paid)+'</b></div><div><small>Offen</small><b style="color:#ff9aa4">'+eur(all-paid)+'</b></div></div>'+
- (ns.length?'<h3>'+(kw?'Offene Posten, '+esc(kw)+' zahlt aus':'Offene Posten')+'</h3>'+ns.map(function(n){return '<div class="card pl" style="display:flex;align-items:center;gap:12px"><span style="font-size:calc(24px + var(--fs,0px))">💸</span><div class="m"><div class="t">'+esc(n)+'</div></div><b>'+eur(by[n])+'</b></div>'}).join("")+'<h3>Alle Ausgaben</h3>':'')+
+ (ns.length?'<h3>'+(kw?'Offene Posten, '+esc(kw)+(kn>1?' zahlen aus':' zahlt aus'):'Offene Posten')+'</h3>'+ns.map(function(n){return '<div class="card pl" style="display:flex;align-items:center;gap:12px"><span style="font-size:calc(24px + var(--fs,0px))">💸</span><div class="m"><div class="t">'+esc(n)+'</div></div><b>'+eur(by[n])+'</b></div>'}).join("")+'<h3>Alle Ausgaben</h3>':'')+
  (a.length?a.map(function(x){var d=dparts(x.date);
   return '<div class="card sm xr"><div class="xd">'+d[0]+'. '+d[1]+'</div><div class="m" data-edit="exp" data-id="'+x.id+'"><div class="t">'+esc(x.who)+'</div>'+(x.wof?'<div class="s">'+esc(x.wof)+'</div>':'')+'</div><b class="xa">'+eur(x.sum)+'</b>'+(isKass()?'<button class="chip '+(x.paid?'paid':'open')+'" data-tog="exp" data-id="'+x.id+'">'+(x.paid?'✓':'Offen')+'</button>':'<span class="chip '+(x.paid?'paid':'open')+'">'+(x.paid?'✓':'Offen')+'</span>')+'</div>'}).join("")
   :empty("💶","Füge über das „+“ Zeichen eine neue Ausgabe hinzu!"));
@@ -644,7 +646,7 @@ function admin(){
   '<div class="agrp">Einstellungen</div>'+
   '<button class="btn" data-fx>🎆 Feuerwerk im Hintergrund: '+(fwOn()?'An':'Aus')+'</button>'+
   '<details class="adt"><summary>⏱ Countdown <span class="adst" id="cdst"></span></summary><div><label>Titel (optional)<input name="cdlb" value="'+esc(cc.label||"")+'" placeholder="z. B. Bis zur Abreise" autocomplete="off"></label><label>Datum und Uhrzeit<input name="cdat" type="datetime-local" value="'+esc(cc.at||"")+'"></label><div class="arow2"><button class="btn" data-cds>💾 Speichern</button><button class="btn p" id="cdon" data-cdon></button></div><div class="adn">Der Countdown erscheint für alle ganz oben in der Heute-Kachel, solange er aktiv ist.</div></div></details>'+
-  '<details class="adt"><summary>💶 Kassenwart <span class="adst">'+esc(kassName()||"nicht gesetzt")+'</span></summary><div><label>Name wie auf seinem Gerät<input name="kw" value="'+esc(kassName())+'" autocomplete="off" placeholder="z. B. Tom"></label><button class="btn p" data-kw>💶 Kassenwart speichern</button></div></details>'+
+  '<details class="adt"><summary>💶 Kassenwart/Kassenwarte <span class="adst">'+esc(kassText()||"nicht gesetzt")+'</span></summary><div><label>Name(n) wie auf dem Gerät, mehrere mit Komma<input name="kw" value="'+esc(kassName())+'" autocomplete="off" placeholder="z. B. Tom, Anna"></label><button class="btn p" data-kw>💶 Kassenwart speichern</button></div></details>'+
   '<details class="adt"><summary>🔤 Schriftgröße <span class="adst">nur dieses Gerät</span></summary><div><div class="fsrow"><button class="btn" data-fsm>A−</button><button class="btn" id="fsv" data-fsr>Standard</button><button class="btn" data-fsp>A+</button></div><div class="adn">Mitte antippen = zurücksetzen.</div></div></details>'+
   '<div class="agrp">Daten</div>'+
   '<details class="adt danger"><summary>🗑️ Listen leeren <span class="adst">'+L.length+' Listen</span></summary><div>'+L.map(function(l){return '<button class="btn d" data-k="'+l[0]+'" data-l="'+l[1]+' leeren">'+l[1]+' leeren</button>'}).join("")+'<div class="adn">Zum Löschen zweimal tippen. Das lässt sich nicht rückgängig machen.</div></div></details>'+
@@ -657,7 +659,7 @@ function admin(){
  var cdv=function(){return{at:b.querySelector("[name=cdat]").value,lb:b.querySelector("[name=cdlb]").value.trim()}};
  b.querySelector("[data-cds]").onclick=function(){var v=cdv();if(!v.at){toast("Bitte Datum und Uhrzeit wählen");return}put("config",{id:"timer",on:!!tcfg().on,at:v.at,label:v.lb});refresh();cdUi();toast("Countdown gespeichert")};
  b.querySelector("[data-cdon]").onclick=function(){var v=cdv(),on=!tcfg().on;if(on&&!v.at){toast("Bitte erst Datum und Uhrzeit eintragen");return}put("config",{id:"timer",on:on,at:v.at||tcfg().at||"",label:v.lb});refresh();cdUi();toast(on?"Countdown aktiviert":"Countdown deaktiviert")};
- b.querySelector("[data-kw]").onclick=function(){var v=b.querySelector("[name=kw]").value.trim();put("config",{id:"kass",name:v});b.remove();refresh();toast(v?"Kassenwart: "+v:"Kassenwart entfernt")};
+ b.querySelector("[data-kw]").onclick=function(){var v=b.querySelector("[name=kw]").value.split(/[,;]/).map(function(x){return x.trim()}).filter(Boolean).join(", ");put("config",{id:"kass",name:v});b.remove();refresh();toast(v?(v.indexOf(",")>-1?"Kassenwarte: ":"Kassenwart: ")+v:"Kassenwart entfernt")};
  var fsu=function(){var v=fsStep();b.querySelector("#fsv").textContent=v?(v>0?"+":"")+v+" px":"Standard"};fsu();
  b.querySelector("[data-fsm]").onclick=function(){setFs(fsStep()-1);fsu()};b.querySelector("[data-fsp]").onclick=function(){setFs(fsStep()+1);fsu()};b.querySelector("[data-fsr]").onclick=function(){setFs(0);fsu()};
  var so=b.querySelector("[data-signout]");if(so)so.onclick=function(){b.remove();firebase.auth().signOut()};
