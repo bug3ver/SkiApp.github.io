@@ -505,6 +505,14 @@ function mapName(){return isIOS()?"Apple Karten":"Google Maps"}
 function mapDir(q){return isIOS()?"https://maps.apple.com/?daddr="+encodeURIComponent(q)+"&dirflg=d":"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(q)+"&travelmode=driving"}
 function mapSearch(q){return isIOS()?"https://maps.apple.com/?q="+encodeURIComponent(q):"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q)}
 function lkUrl(k){return k=="shop"&&isIOS()?"https://maps.apple.com/?q=Supermarkt&sll=47.4729105,12.1002066":LINKS[k]}
+function parseSum(v){return parseFloat(String(v).replace(",","."))||0}
+function sumMask(raw,man,data,type){
+ if(!raw)return{v:"",man:false};
+ if((data&&/^[.,]$/.test(data))||(type=="insertFromPaste"&&/[.,]/.test(raw)))man=true;
+ if(man){var t=raw.replace(/\./g,",").replace(/[^\d,]/g,""),i=t.indexOf(",");
+  t=i>-1?t.slice(0,i).slice(0,7)+","+t.slice(i+1).replace(/,/g,"").slice(0,2):t.slice(0,7);return{v:t,man:true}}
+ var d=raw.replace(/\D/g,"").replace(/^0+(?=\d)/,"").slice(0,7);
+ return{v:d.length<=2?d:d.slice(0,-2)+","+d.slice(-2),man:false}}
 function vote(id,i){var go=function(){var r=S.poll.filter(function(x){return x.id==id})[0];if(!r||!isAct(r))return;var k=mk();r.votes=r.votes||{};r.votes[k]=i;if(DB){var u={};u["votes."+k]=i;DB.collection("poll").doc(id).update(u)}else save();refresh()};
  if(me())return go();var b=sheet('<h4>Wie heißt du?</h4><label>Name (für die Umfragen)<input name="n"></label><div class="row"><button class="btn p" data-ok>Weiter</button></div>');
  b.querySelector("[data-ok]").onclick=function(){var v=b.querySelector("input").value.trim();if(!v)return;ME=v;try{localStorage.setItem("ski26me",v)}catch(e){}b.remove();go()}}
@@ -596,7 +604,7 @@ function refresh(){fsApply();var y=window.scrollY;app.innerHTML=VIEWS[cur]();nav
 var FORMS={
  cook:{title:"Abendessen",f:[["date","Datum","date"],["who","Wer kocht?","text","Teilnehmer bitte mit Komma trennen!"],["what","Was gibt es?","area"]],req:["date","who","what"]},
  shop:{title:"Auf Einkaufsliste setzen",f:[["name","Lebensmittel","text"],["cat","Kategorie","sel"]],req:["name"]},
- exp:{title:"Neue Ausgabe",f:[["date","Datum","date"],["who","Wer hat bezahlt?","text"],["wof","Wofür?","text"],["sum","Summe in €","num"]],req:["date","who","wof","sum"]},
+ exp:{title:"Neue Ausgabe",f:[["date","Datum","date"],["who","Wer hat bezahlt?","text"],["wof","Wofür?","text"],["sum","Summe in €","sum","Ziffern tippen: die letzten zwei sind Cent (1234 wird 12,34 €). Oder mit Komma eintippen."]],req:["date","who","wof","sum"]},
  black:{title:"Neuer Blacklist-Eintrag",f:[["wer","Wer?","text"],["was","Was magst Du nicht o. bist allergisch dagegen?","text"]],req:["wer","was"]}
 };
 FORMS.plan={title:"Skitag planen",f:[["date","Datum","date"],["station","Talstation","sel",null,STATIONS],["ziel","Ziel / Aktivität (Freitext)","text","z. B. Almwanderung mit Rodeln"],["time","Uhrzeit (optional)","time"],["who","Wer fährt mit? (optional)","text"]],req:["date","station"]};
@@ -611,7 +619,7 @@ function openForm(kind,id){
  var h=(kind=="shop"?'<h4 class="h4c"><span>'+(rec?"Bearbeiten":F.title)+'</span><span class="fotoopt"><small data-fl>Optional</small><button type="button" class="ib cambtn" data-fb aria-label="Foto aufnehmen">📷</button></span></h4>':'<h4>'+(rec?"Bearbeiten":F.title)+'</h4>')+F.f.map(function(f){var v=rec?rec[f[0]]:(f[2]=="date"?today:(f[2]=="sel"?(f[4]||CATS)[0]:((f[0]=="who"||f[0]=="wer")?me():"")));if(Array.isArray(v))v=v.join("\n");var c;
   if(f[2]=="area")c='<textarea name="'+f[0]+'">'+esc(v)+'</textarea>';
   else if(f[2]=="sel")c='<select name="'+f[0]+'">'+(f[4]||CATS).map(function(o){return '<option'+(o==v?' selected':'')+'>'+o+'</option>'}).join("")+'</select>';
-  else c='<input name="'+f[0]+'" type="'+(f[2]=="num"?'number" step="0.01" inputmode="decimal':f[2])+'" value="'+esc(v)+'">';
+  else c='<input name="'+f[0]+'" type="'+(f[2]=="num"?'number" step="0.01" inputmode="decimal':f[2]=="sum"?'text" inputmode="decimal" autocomplete="off':f[2])+'" value="'+esc(v)+'">';
   return '<label>'+f[1]+c+(f[3]?'<span class="hint">'+f[3]+'</span>':'')+'</label>'}).join("")+
   (kind=="shop"?'<div class="fotoblk"><input type="file" accept="image/*" capture="environment" data-fc style="display:none"><div data-fp></div></div>':'')+'<div class="row"><button class="btn" data-x>'+(kind=="shop"&&!rec?"Fertig":"Abbrechen")+'</button>'+(rec?'<button class="btn d" data-del data-l="Löschen">Löschen</button>':'')+'<button class="btn p" data-ok>'+(kind=="shop"&&!rec?"Eintragen":"Speichern")+'</button></div><div class="hint" data-err style="color:#ff9aa4;margin-top:10px"></div>';
  var b=sheet(h);
@@ -623,6 +631,7 @@ function openForm(kind,id){
   if(kind=="poll"){o.opts=o.opts.split("\n").map(function(x){return x.trim()}).filter(Boolean);if(o.opts.length<2){b.querySelector("[data-err]").textContent="Bitte mindestens zwei Antworten eintragen.";return}}
   if(kind=="poll"&&o.active=="Deaktiviert"&&(!rec||isAct(rec)))o.endAt=Date.now();
   if(o.sum!==undefined)o.sum=parseFloat(String(o.sum).replace(",","."))||0;
+  if(kind=="exp"&&!(o.sum>0)){er.textContent="Bitte einen Betrag über 0 eingeben.";return}
   if(kind=="shop"){if(!rec)o.id=uid();var fid=rec?rec.id:o.id;if(pf==="X"){o.foto=false;fotoDel(fid)}else if(pf){o.foto=true;fotoSet(fid,pf)}}
   if(rec){Object.keys(o).forEach(function(k){rec[k]=o[k]});rec.upd=me();rec.updAt=Date.now();put(kind,rec)}else{o.id=o.id||(kind=="info"?"house":uid());if(kind=="shop")o.done=false;if(kind=="exp")o.paid=false;o.by=me();o.at=Date.now();put(kind,o)}
   if(kind=="shop"&&!rec){refresh();var ni=b.querySelector("[name=name]");er.style.color="var(--ok)";er.style.fontSize="calc(14px + var(--fs,0px))";er.textContent="✓ "+o.name+" eingetragen";ni.value="";b.querySelector("[name=cat]").value=CATS[0];pf="";if(b._fu)b._fu();ni.focus();return}
@@ -638,6 +647,10 @@ function openForm(kind,id){
   var pick=function(inp){return function(){var f=inp.files&&inp.files[0];if(!f)return;fotoShrink(f,function(u){if(u){pf=u;fu()}else toast("Das Foto konnte nicht verarbeitet werden")});inp.value=""}};
   fb.onclick=function(){fc.click()};fc.onchange=pick(fc);
   fp.onclick=function(e){if(e.target&&e.target.hasAttribute("data-fr")){pf="X";fu()}}}
+ if(kind=="exp"){var si=b.querySelector("[name=sum]"),sv=document.createElement("span"),man=false;sv.className="hint";sv.style.cssText="color:var(--ac2);font-weight:600";si.parentNode.appendChild(sv);
+  var pv=function(){var n=parseSum(si.value);sv.textContent=n>0?"= "+eur(n):""};
+  if(rec){si.value=(Number(rec.sum)||0).toFixed(2).replace(".",",");man=true;pv()}
+  si.addEventListener("input",function(e){var r=sumMask(si.value,man,e.data,e.inputType);man=r.man;if(si.value!==r.v){si.value=r.v;try{si.setSelectionRange(r.v.length,r.v.length)}catch(x){}}pv()})}
  if(kind=="plan"){var stl=b.querySelector("[name=station]"),zw=b.querySelector("[name=ziel]").parentNode,zt=function(){zw.style.display=stl.value=="Anderes Ziel"?"":"none"};stl.addEventListener("change",zt);zt()}
  var d=b.querySelector("[data-del]");
  if(d)armBtn(d,function(){if(kind=="shop")fotoDel(id);del(kind,id);b.remove();refresh()});
